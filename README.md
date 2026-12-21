@@ -19,11 +19,11 @@ Binary-only release. Source code is not published. One exception, stated so nobo
 
 **Before 0.2.1:** the Windows zip bundled FFmpeg 6.1.1 DLLs (gyan.dev full_build-shared), licensed GPL version 3 or later, without that licence's text or an offer of the FFmpeg source, which the licence requires; it was withdrawn on 29 Sep 2026 for this reason. The Linux archive linked the computer's own FFmpeg, which Ubuntu builds under the GPL, and neither download carried a licence for the tool or for the Rust libraries in it.
 
-## Known issues in 0.2.0 to 0.2.2
+## Known issues in 0.2.0 to 0.2.3
 
-*Known issues added 29 Sep 2026.* 0.2.1 (10 Nov 2026) and 0.2.2 (20 Dec 2026) report as 0.2.0 does: each applies to them too, but for the last two, fixed in 0.2.1, and the two marked “since 0.2.2”, which are new in it. These items are also listed on the [latest release](https://github.com/karhu-tv/opx-probe/releases/latest) and on [karhu.tv](https://karhu.tv/tools.html#opx-probe-issues).
+*Known issues added 29 Sep 2026.* Each applies to 0.2.1 (10 Nov 2026), 0.2.2 (20 Dec 2026) and 0.2.3 (21 Dec 2026) too, but for the first, fixed in 0.2.3, the last two, fixed in 0.2.1, and the two marked “since 0.2.2”, which are new in it. These items are also listed on [karhu.tv](https://karhu.tv/tools.html#opx-probe-issues).
 
-- **A false “will reject” line.** The line `Rytmi v1 will reject this file` is wrong: Rytmi does not reject such a file. The line prints whenever any stream starts at a non-zero time: every MPEG-TS file we tried, and the Matroska and FLV files we tried on 29 Sep 2026, including a fresh MKV encode, which `--house` also fails.
+- **A false “will reject” line, fixed in 0.2.3, 21 Dec 2026.** Before it, the line `Rytmi v1 will reject this file` was wrong: Rytmi does not reject such a file. It printed whenever any stream starts at a non-zero time: every MPEG-TS file we tried, and the Matroska and FLV files we tried on 29 Sep 2026, including a fresh MKV encode, which `--house` also failed. **If 0.2.2 or earlier failed a file for an edit list, run it again.**
 - **Several files: only the last is probed.** Given several files, 0.2.0 probes only the last and ignores the others without a message, so `opx-probe *.mxf --house 1080i50` can print PASSED and exit 0 over files it never opened. Pass one file per run: `for f in *.mxf; do opx-probe "$f" --house 1080i50 || echo "FAIL $f"; done`.
 - **VFR.** VFR is flagged only when FFmpeg reports no frame rate at all. A variable-rate file that declares a nominal rate, such as a typical phone or screen capture or a stream whose rate changes part-way, passes preflight.
 - **Truncated files.** Preflight reads the container header, not the media. A truncated file whose header survives passes: on 29 Sep 2026 the first 23 % of a faststart MP4 reported its full 10 s duration and PASSED.
@@ -109,10 +109,10 @@ MXF
 Preflight  ✓  PASSED
 ```
 
-A note on the start-offset check: it flags any stream that does not start at time
-zero and reports it as an edit list. MPEG-TS has no edit lists, but its streams
-rarely start at zero, so all 9 `.ts` files we tried on 27 Sep 2026 tripped it, as
-did the Matroska and FLV files we tried on 29 Sep 2026.
+A note on the start-offset check: since 0.2.3 it is made on MP4 and MOV files alone,
+and flags any stream in them that does not start at time zero. 0.2.2 and earlier made
+it on every file and called what they found an edit list. MPEG-TS, Matroska and FLV
+have none, but their streams often start later than zero, so such files tripped it.
 
 ---
 
