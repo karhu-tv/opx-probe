@@ -19,17 +19,21 @@ Binary-only release. Source code is not published. One exception, stated so nobo
 
 **Before 0.2.1:** the Windows zip bundled FFmpeg 6.1.1 DLLs (gyan.dev full_build-shared), licensed GPL version 3 or later, without that licence's text or an offer of the FFmpeg source, which the licence requires; it was withdrawn on 29 Sep 2026 for this reason. The Linux archive linked the computer's own FFmpeg, which Ubuntu builds under the GPL, and neither download carried a licence for the tool or for the Rust libraries in it.
 
-## Known issues in 0.2.0 to 0.2.3
+## Known issues in 0.2.0 to 0.2.4
 
-*Known issues added 29 Sep 2026.* Each applies to 0.2.1 (10 Nov 2026), 0.2.2 (20 Dec 2026) and 0.2.3 (21 Dec 2026) too, but for the first, fixed in 0.2.3, the last two, fixed in 0.2.1, and the two marked “since 0.2.2”, which are new in it. These items are also listed on [karhu.tv](https://karhu.tv/tools.html#opx-probe-issues).
+*Known issues added 29 Sep 2026.* Each applies to 0.2.1 (10 Nov 2026), 0.2.2 (20 Dec 2026), 0.2.3 (21 Dec 2026) and 0.2.4 (24 Dec 2026) too, but for those that say which version fixed them, and those marked “since” a version, which are not in the ones before it. The three marked “added 24 Dec 2026” were found in the reading of 0.2.4 before it went out. These items are also listed on [karhu.tv](https://karhu.tv/tools.html#opx-probe-issues).
 
 - **A false “will reject” line, fixed in 0.2.3, 21 Dec 2026.** Before it, the line `Rytmi v1 will reject this file` was wrong: Rytmi does not reject such a file. It printed whenever any stream starts at a non-zero time: every MPEG-TS file we tried, and the Matroska and FLV files we tried on 29 Sep 2026, including a fresh MKV encode, which `--house` also failed. **If 0.2.2 or earlier failed a file for an edit list, run it again.**
-- **Several files: only the last is probed.** Given several files, 0.2.0 probes only the last and ignores the others without a message, so `opx-probe *.mxf --house 1080i50` can print PASSED and exit 0 over files it never opened. Pass one file per run: `for f in *.mxf; do opx-probe "$f" --house 1080i50 || echo "FAIL $f"; done`.
+- **Several files: only the last was probed, fixed in 0.2.4, 24 Dec 2026.** Given several files, 0.2.3 and earlier probed only the last and ignored the others without a message, so `opx-probe *.mxf --house 1080i50` could print PASSED and exit 0 over files it never opened. 0.2.4 reports each, and its exit code is the worst of theirs. **If you have run 0.2.3 or earlier over several files at once, run them again.**
+- **Sound that begins late in a transport stream, fixed in 0.2.4, 24 Dec 2026.** Where the first of it came after 5 MB of the file or seven seconds, 0.2.3 and earlier reported no audio stream. 0.2.4 looks up to 64 MB or a minute into such a file; sound that begins later than that is still not found. Found on 22 Dec 2026.
 - **VFR.** VFR is flagged only when FFmpeg reports no frame rate at all. A variable-rate file that declares a nominal rate, such as a typical phone or screen capture or a stream whose rate changes part-way, passes preflight.
 - **Truncated files.** Preflight reads the container header, not the media. A truncated file whose header survives passes: on 29 Sep 2026 the first 23 % of a faststart MP4 reported its full 10 s duration and PASSED.
 - **Edit lists.** The start-offset check does not read MP4/MOV edit lists. A stream-copy trim that carries a real edit list passes, reports `has_edit_list: false`, and counts the frames its edit list discards.
 - **HEVC outside MP4, MOV and Matroska, since 0.2.2.** In a transport stream or FLV the picture size is not read: the report says so, and `--json` gives `null` for `width` and `height`. A raw `.hevc` or `.h265` file does not open, and in an MPEG program stream the picture is not found. In MP4, MOV and Matroska all of it is read as before.
-- **HE-AAC that its own headers do not announce, since 0.2.2.** It is given as the plain AAC inside it: usually half the sample rate, and mono where the stereo is made from parametric data. MP4 files usually announce it. Raw `.aac` files and transport streams do not.
+- **HE-AAC that its own headers do not announce, in 0.2.2 and 0.2.3; fixed in 0.2.4, 24 Dec 2026, but for the cases below.** Those two gave it as the plain AAC inside it: usually half the sample rate, and mono where the stereo is made from parametric data, so `--house` could fail a good file. MP4 files usually announce it. Raw `.aac` files and transport streams do not. 0.2.4 finds it in the sound itself. Where it cannot tell, it gives the lower rate and says that the true one may be twice it (`sample_rate_may_be_twice` in `--json`): more than two channels at 24 kHz or under, AAC in LATM, under eight AAC frames, a pipe, and sound that is the same from frame to frame. `--house` goes by the lower rate there and fails the file, so look for that line before you reject one. One rare way of packing it, with a data element after the extension in each frame, is still given at half its rate without a word; we know of no encoder that does it.
+- **DTS in a transport stream, since 0.2.1; added 24 Dec 2026.** It is reported as no audio stream, and `--house` fails the file for it. In Matroska it is named.
+- **A slideshow in a transport stream; added 24 Dec 2026.** Where a picture comes only every few seconds, the frame rate is reported as 90000 fps, the finest step of the format's clock. `--house` fails such a file in any case.
+- **`--house` with no format; added 24 Dec 2026.** `--help` and the archive's README.txt call 1080p50 its default. It has none: a bare `--house` ends with an error and exit code 2.
 - **MXF sidecar.** The sidecar is found by file name only: `<name>.xml`, `<name>_shim.xml`, or a `shim.xml` in the same folder, so one `shim.xml` is reported against every MXF beside it. Any well-formed XML counts as a sidecar. AFD, subtitles and rights expiry are read from field names that are not AS-11's, and a missing subtitles field reads as false. AS-11 metadata embedded in the MXF is not read.
 - **Exit code 101.** opx-probe ends in a Rust panic with exit code 101, outside the documented 0/1/2, when a file name is not valid UTF-8, and intermittently when stdout is closed early (`| head`).
 - **Publisher name.** `--help` names a limited company that is not the publisher, and the archive's README.txt runs the trading name together as one word. The publisher is Bear Media Services LTD, trading as Karhu TV. The `--help` text is fixed in source; the published archive is unchanged. Fixed in 0.2.1, 10 Nov 2026.
@@ -38,11 +42,11 @@ Binary-only release. Source code is not published. One exception, stated so nobo
 ## Usage
 
 ```
-opx-probe <file> [--json] [--house <format>]
+opx-probe <file>... [--json] [--house <format>]
 opx-probe --version
 
 Options:
-  --json            JSON output
+  --json            JSON output; of several files, an array
   --house <format>  Preflight against a target format
   --version, -V     Print version and exit
 
@@ -59,6 +63,7 @@ Exit codes:
   0  Clean (preflight passed if --house given)
   1  Preflight failures
   2  Probe error
+With several files, the worst of theirs
 ```
 
 ## Examples
@@ -72,6 +77,11 @@ opx-probe clip.mp4 --house 1080p50
 
 # JSON output
 opx-probe clip.mp4 --json | jq .video.frame_rate_label
+
+# A folder of files: each is reported, and the exit code is the worst of theirs
+opx-probe *.mxf --house 1080i50
+# The same in PowerShell, which does not fill in *.mxf itself
+opx-probe (Get-ChildItem *.mxf).FullName --house 1080i50
 
 # Scriptable preflight
 opx-probe clip.mp4 --house 1080p50 && echo "OK" || echo "FAIL"
